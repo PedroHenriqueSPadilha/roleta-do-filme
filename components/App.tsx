@@ -322,18 +322,35 @@ export function App() {
               <div className="bloco">
                 <div className="bloco-titulo">
                   <span>2</span> Que tipo de filme?
-                  <small>pode marcar mais de um</small>
+                  {climas.includes('surpresa') ? (
+                    <small>pode marcar mais de um</small>
+                  ) : (
+                    <>
+                      <small>
+                        {climas.length} {climas.length === 1 ? 'marcado' : 'marcados'}
+                      </small>
+                      <button type="button" className="titulo-limpar" onClick={() => setClimas(['surpresa'])} disabled={ocupado}>
+                        Limpar
+                      </button>
+                    </>
+                  )}
                 </div>
-                <div className="chips">
+                {/* Linhas justificadas: cada linha estica até a borda, sem cortar nome nenhum. */}
+                <div className="generos">
                   {CLIMAS.map((c) => (
                     <button
                       key={c.id}
                       type="button"
-                      className={`chip${climas.includes(c.id) ? ' ativo' : ''}`}
+                      className={`genero${climas.includes(c.id) ? ' ativo' : ''}`}
                       onClick={() => alternarClima(c.id)}
                       aria-pressed={climas.includes(c.id)}
                       disabled={ocupado}
                     >
+                      {c.id === 'surpresa' && (
+                        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                          <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" fill="currentColor" />
+                        </svg>
+                      )}
                       {c.nome}
                     </button>
                   ))}
@@ -389,9 +406,9 @@ export function App() {
                 <div className="extras">
                   <div className="bloco">
                     <div className="bloco-titulo">Estilo do sorteio</div>
-                    <div className="chips">
+                    <div className="generos duas">
                       {ESTILOS.map((e) => (
-                        <button key={e.id} type="button" className={`chip${estilo === e.id ? ' ativo' : ''}`} onClick={() => setEstilo(e.id)} disabled={ocupado}>
+                        <button key={e.id} type="button" className={`genero${estilo === e.id ? ' ativo' : ''}`} onClick={() => setEstilo(e.id)} aria-pressed={estilo === e.id} disabled={ocupado}>
                           {e.nome}
                         </button>
                       ))}
@@ -399,9 +416,9 @@ export function App() {
                   </div>
                   <div className="bloco">
                     <div className="bloco-titulo">Época</div>
-                    <div className="chips">
+                    <div className="generos duas">
                       {listaEpocas.map((e) => (
-                        <button key={e.id} type="button" className={`chip${epoca === e.id ? ' ativo' : ''}`} onClick={() => setEpoca(e.id)} disabled={ocupado}>
+                        <button key={e.id} type="button" className={`genero${epoca === e.id ? ' ativo' : ''}`} onClick={() => setEpoca(e.id)} aria-pressed={epoca === e.id} disabled={ocupado}>
                           {e.nome}
                         </button>
                       ))}

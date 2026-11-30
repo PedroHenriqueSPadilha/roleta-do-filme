@@ -1517,8 +1517,12 @@ a {
     height: 52px;
   }
 
+  .chips {
+    gap: 5px;
+  }
+
   .chip {
-    padding: 6px 11px;
+    padding: 5px 10px;
     font-size: 13px;
   }
 
@@ -1596,7 +1600,7 @@ a {
   }
 
   .chip {
-    padding: 5px 10px;
+    padding: 4px 9px;
     font-size: 12.5px;
   }
 

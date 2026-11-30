@@ -6,20 +6,30 @@ export interface Clima {
   semGeneros?: string;
 }
 
+// Gêneros da roleta, com os números de gênero do TMDB ("|" quer dizer "ou").
+// "semGeneros" tira o que costuma estragar o pedido (comédia que é terror, ação que é desenho);
+// marcando os dois juntos, nada sai (ver combinarClimas).
 // "Me surpreenda" vem primeiro e marcado: de começo, o sorteio é aleatório mesmo.
 export const CLIMAS: Clima[] = [
   { id: 'surpresa', nome: 'Me surpreenda' },
-  { id: 'leve', nome: 'Leve e divertido', generos: '35|10751|16', semGeneros: '27|53' },
+  { id: 'comedia', nome: 'Comédia', generos: '35', semGeneros: '27' },
+  { id: 'acao', nome: 'Ação', generos: '28', semGeneros: '27|16|10751' },
+  { id: 'aventura', nome: 'Aventura', generos: '12', semGeneros: '27' },
+  { id: 'romance', nome: 'Romance', generos: '10749', semGeneros: '27' },
+  { id: 'drama', nome: 'Drama', generos: '18', semGeneros: '27' },
   { id: 'suspense', nome: 'Suspense', generos: '53|9648', semGeneros: '27|35|16|10751' },
-  { id: 'acao', nome: 'Ação e aventura', generos: '28|12', semGeneros: '27|16|10751' },
-  { id: 'emocao', nome: 'Para se emocionar', generos: '18|10749', semGeneros: '27|16' },
   { id: 'terror', nome: 'Terror', generos: '27', semGeneros: '16|10751' },
-  { id: 'ficcao', nome: 'Ficção e fantasia', generos: '878|14', semGeneros: '27' },
+  { id: 'ficcao', nome: 'Ficção científica', generos: '878', semGeneros: '27' },
+  { id: 'fantasia', nome: 'Fantasia', generos: '14', semGeneros: '27' },
+  { id: 'animacao', nome: 'Animação', generos: '16' },
+  { id: 'familia', nome: 'Família', generos: '10751', semGeneros: '27|53' },
+  { id: 'crime', nome: 'Crime', generos: '80', semGeneros: '16|10751' },
+  { id: 'documentario', nome: 'Documentário', generos: '99' },
 ];
 
 // Junta vários climas numa busca só: entra filme de qualquer um deles ("ou"),
 // e só fica de fora o gênero que todos os climas marcados excluem e nenhum pede.
-// Ex.: leve + suspense = comédia, família, animação, thriller ou mistério, sem terror.
+// Ex.: comédia + suspense = comédia, thriller ou mistério, sem terror.
 export function combinarClimas(ids: string[]): { generos?: string; semGeneros?: string; nomes: string[] } {
   const escolhidos = CLIMAS.filter((c) => ids.includes(c.id) && c.generos);
   if (!escolhidos.length) return { nomes: [] };

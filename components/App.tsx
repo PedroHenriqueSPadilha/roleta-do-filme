@@ -136,7 +136,7 @@ export function App() {
     localStorage.setItem(CHAVE, JSON.stringify(novos));
     if (!jaOrientou.current && novos.length > 0 && fase === 'escolha') {
       jaOrientou.current = true;
-      setFala({ text: 'Boa! Se quiser, escolhe o clima e o tempo. Ou gira direto que eu te surpreendo!', mood: 'happy', gesture: 'point' });
+      setFala({ text: 'Boa! Se quiser, escolhe o gênero e o tempo. Ou gira direto que eu te surpreendo!', mood: 'happy', gesture: 'point' });
     }
   }
 
@@ -192,8 +192,8 @@ export function App() {
           text: extras.length
             ? `Não achei nada com essa combinação nos seus streamings. Tenta tirar um dos filtros extras (${extras.join(', ')}).`
             : climas.length > 1
-              ? 'Não achei nada com esses climas nos seus streamings. Tenta marcar outros ou ter mais tempo.'
-              : 'Não achei nada com esse filtro nos seus streamings. Tenta outro clima ou mais tempo.',
+              ? 'Não achei nada com esses gêneros nos seus streamings. Tenta marcar outros ou ter mais tempo.'
+              : 'Não achei nada com esse filtro nos seus streamings. Tenta outro gênero ou mais tempo.',
           mood: 'sad',
           gesture: 'shrug',
         });
@@ -321,7 +321,7 @@ export function App() {
 
               <div className="bloco">
                 <div className="bloco-titulo">
-                  <span>2</span> Qual o clima?
+                  <span>2</span> Que tipo de filme?
                   <small>pode marcar mais de um</small>
                 </div>
                 <div className="chips">

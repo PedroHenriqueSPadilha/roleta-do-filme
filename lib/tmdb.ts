@@ -44,6 +44,7 @@ export interface TmdbMovie {
   vote_average: number;
   vote_count: number;
   overview: string;
+  original_language?: string;
 }
 
 export interface TmdbMovieDetails extends TmdbMovie {
@@ -52,5 +53,16 @@ export interface TmdbMovieDetails extends TmdbMovie {
   'watch/providers'?: {
     results: Record<string, { link?: string; flatrate?: TmdbProvider[] }>;
   };
-  videos?: { results: { key: string; site: string; type: string; iso_639_1: string; official: boolean }[] };
+  videos?: { results: TmdbVideo[] };
+}
+
+export interface TmdbVideo {
+  key: string;
+  name: string;
+  site: string;
+  type: string;
+  iso_639_1: string;
+  iso_3166_1: string;
+  official: boolean;
+  published_at: string;
 }

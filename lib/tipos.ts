@@ -18,7 +18,14 @@ export interface FilmeSorteado {
   generos: string[];
   ondeAssistir: Provedor[];
   linkOnde: string | null;
-  trailer: string | null;
+  trailers: Trailer[]; // um por idioma, na ordem em que aparecem para escolher
+}
+
+export interface Trailer {
+  key: string; // id do vídeo no YouTube
+  rotulo: string; // "Português (dublado)", "Japonês (original)"...
+  idioma: string; // código ISO 639-1
+  nome: string; // título do vídeo no YouTube
 }
 
 export interface Sorteio {

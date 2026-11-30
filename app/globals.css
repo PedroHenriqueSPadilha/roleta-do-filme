@@ -1102,6 +1102,157 @@ a {
   background: #fff;
 }
 
+/* ---------- modal do trailer ---------- */
+
+.trailer-modal {
+  margin: auto;
+  width: min(980px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  overflow: visible;
+}
+
+.trailer-modal[open] {
+  animation: surgir 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.trailer-modal::backdrop {
+  background: rgba(8, 9, 11, 0.82);
+  backdrop-filter: blur(6px);
+}
+
+.trailer-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  border-radius: 24px;
+  border: 1px solid var(--linha);
+  background: var(--painel);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+}
+
+.trailer-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.trailer-topo h3 {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.trailer-topo small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--laranja);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+
+.trailer-fechar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--borda);
+  background: var(--card);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.trailer-fechar:hover {
+  border-color: var(--mudo);
+}
+
+.trailer-opcoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.trailer-idiomas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.trailer-unico {
+  color: var(--suave);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.trailer-opcoes .interruptor {
+  height: 36px;
+  font-size: 14px;
+}
+
+.trailer-player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  width: min(100%, calc((100dvh - 230px) * 16 / 9)); /* em tela baixa o vídeo encolhe sem sair da proporção */
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+}
+
+.trailer-player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.trailer-rodape {
+  color: var(--mudo);
+  font-size: 12.5px;
+}
+
+.trailer-rodape a {
+  color: var(--suave);
+  font-weight: 600;
+}
+
+@media (max-width: 899px) {
+  .trailer-modal {
+    width: calc(100vw - 16px);
+  }
+
+  .trailer-cartao {
+    padding: 14px 12px 12px;
+    border-radius: 20px;
+  }
+
+  .trailer-topo h3 {
+    font-size: 18px;
+  }
+
+  .trailer-idiomas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  .trailer-idiomas .chip {
+    flex: none;
+  }
+}
+
 /* ---------- desktop: tudo numa tela só ---------- */
 
 @media (min-width: 900px) and (min-height: 600px) {

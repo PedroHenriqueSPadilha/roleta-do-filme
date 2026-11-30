@@ -1,5 +1,9 @@
+'use client';
+
+import { useState } from 'react';
 import type { FilmeSorteado } from '@/lib/tipos';
 import { IconeGirar } from './IconeGirar';
+import { TrailerModal } from './TrailerModal';
 
 function horas(min: number | null): string | null {
   if (!min) return null;
@@ -19,6 +23,7 @@ interface Props {
 // Cartão do filme sorteado, com cara de pôster de cinema.
 export function Resultado({ filme, motivos, onGirar, rotuloGirar, ocupado }: Props) {
   const tempo = horas(filme.duracao);
+  const [vendoTrailer, setVendoTrailer] = useState(false);
   return (
     <article className="resultado">
       {filme.fundo && <div className="resultado-fundo" style={{ backgroundImage: `url(${filme.fundo})` }} aria-hidden="true" />}
@@ -64,11 +69,11 @@ export function Resultado({ filme, motivos, onGirar, rotuloGirar, ocupado }: Pro
           </div>
 
           <div className="resultado-acoes">
-            {filme.trailer && (
-              <a className="botao" href={`https://www.youtube.com/watch?v=${filme.trailer}`} target="_blank" rel="noreferrer">
+            {filme.trailers.length > 0 && (
+              <button type="button" className="botao" onClick={() => setVendoTrailer(true)}>
                 <span className="play" aria-hidden="true" />
                 Ver trailer
-              </a>
+              </button>
             )}
             {filme.linkOnde && (
               <a className="botao secundario" href={filme.linkOnde} target="_blank" rel="noreferrer">
@@ -82,6 +87,7 @@ export function Resultado({ filme, motivos, onGirar, rotuloGirar, ocupado }: Pro
           </div>
         </div>
       </div>
+      {vendoTrailer && <TrailerModal titulo={filme.titulo} trailers={filme.trailers} onFechar={() => setVendoTrailer(false)} />}
     </article>
   );
 }

@@ -11,7 +11,7 @@ Feito em **Next.js (App Router) e TypeScript**, com os dados do [TMDB](https://w
 ## Como funciona
 
 - **`/api/provedores`** lista os streamings de assinatura no Brasil, na ordem de destaque do TMDB. Ficam de fora lojas de aluguel e compra e as versões "com anúncios".
-- **`/api/sortear`** recebe os streamings, o clima e o tempo, e busca no `discover` do TMDB os filmes disponíveis por assinatura no Brasil (`watch_region=BR`, `with_watch_monetization_types=flatrate`), com nota mínima de 6,2 e pelo menos 150 votos. Sorteia uma página entre as mais populares e um filme dentro dela, e busca os detalhes (duração, gêneros, trailer e onde assistir).
+- **`/api/sortear`** recebe os streamings, o clima e o tempo, e busca no `discover` do TMDB os filmes disponíveis por assinatura no Brasil (`watch_region=BR`, `with_watch_monetization_types=flatrate`), com nota mínima de 6,2 e pelo menos 150 votos. Sorteia uma página entre as mais populares e um filme dentro dela, e busca os detalhes (duração, gêneros, trailers e onde assistir). Dos vídeos do filme, `lib/trailers.ts` separa um trailer por idioma (dublado, legendado, original), e o trailer toca num modal dentro do site, com a escolha do áudio e legenda em português.
 - **O token do TMDB fica só no servidor**: o navegador só conversa com as rotas `/api`.
 - **A roleta** é animada por código, desacelerando até parar no filme sorteado.
 - **Os streamings escolhidos** ficam salvos no navegador para a próxima visita.

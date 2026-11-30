@@ -1,4 +1,4 @@
-import { CLIMAS, DURACOES } from '@/lib/climas';
+import { CLIMAS, DURACOES, ESTILOS, epocas } from '@/lib/climas';
 import { IMG, tmdb, TmdbError, type TmdbMovie, type TmdbMovieDetails } from '@/lib/tmdb';
 import type { FilmeSorteado, Provedor, Sorteio } from '@/lib/tipos';
 
@@ -11,8 +11,6 @@ const NOMES: Record<string, string> = {
 };
 
 export const dynamic = 'force-dynamic';
-
-const MAX_PAGINAS = 12; // sorteia entre os ~240 filmes mais populares que passam no filtro
 
 function embaralhar<T>(lista: T[]): T[] {
   const a = [...lista];
@@ -35,6 +33,14 @@ export async function GET(request: Request) {
   }
   const clima = CLIMAS.find((c) => c.id === url.searchParams.get('clima')) ?? CLIMAS[CLIMAS.length - 1];
   const duracao = DURACOES.find((d) => d.id === url.searchParams.get('duracao')) ?? DURACOES[DURACOES.length - 1];
+  const estilo = ESTILOS.find((e) => e.id === url.searchParams.get('estilo')) ?? ESTILOS[0];
+  const epoca = epocas().find((e) => e.id === url.searchParams.get('epoca'));
+  const pessoa = Number(url.searchParams.get('pessoa'));
+  const comPessoa = Number.isInteger(pessoa) && pessoa > 0;
+  const nacional = url.searchParams.get('nacional') === '1';
+
+  // Filmografia de uma pessoa e filme brasileiro têm bem menos votos: o piso desce para não zerar a busca.
+  const votosMin = comPessoa || nacional ? Math.min(estilo.votosMin, estilo.id === 'avaliados' ? 300 : 40) : estilo.votosMin;
 
   const filtro = {
     watch_region: 'BR',
@@ -44,11 +50,16 @@ export async function GET(request: Request) {
     without_genres: clima.semGeneros,
     'with_runtime.gte': 60,
     'with_runtime.lte': duracao.max,
-    'vote_count.gte': 150,
-    'vote_average.gte': 6.2,
+    'vote_count.gte': votosMin,
+    'vote_count.lte': estilo.votosMax,
+    'vote_average.gte': estilo.notaMin,
+    'primary_release_date.gte': epoca?.de,
+    'primary_release_date.lte': epoca?.ate,
+    with_people: comPessoa ? pessoa : undefined,
+    with_origin_country: nacional ? 'BR' : undefined,
     include_adult: 'false',
     language: 'pt-BR',
-    sort_by: 'popularity.desc',
+    sort_by: estilo.ordem,
   };
 
   try {
@@ -57,7 +68,7 @@ export async function GET(request: Request) {
     if (!primeira.results.length) {
       return Response.json({ erro: 'nada' }, { status: 404 });
     }
-    const pagina = 1 + Math.floor(Math.random() * Math.min(primeira.total_pages, MAX_PAGINAS));
+    const pagina = 1 + Math.floor(Math.random() * Math.min(primeira.total_pages, estilo.paginas, 500));
     const lista = pagina === 1 ? primeira : await tmdb<Pagina>('/discover/movie', { ...filtro, page: pagina });
     const candidatos = lista.results.filter((f) => f.poster_path);
     if (!candidatos.length) return Response.json({ erro: 'nada' }, { status: 404 });

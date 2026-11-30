@@ -9,13 +9,12 @@ function horas(min: number | null): string | null {
 
 interface Props {
   filme: FilmeSorteado;
-  clima: string;
-  duracao: string;
+  motivos: string[]; // filtros usados no giro
   onGirar: () => void;
 }
 
 // Cartão do filme sorteado, com cara de pôster de cinema.
-export function Resultado({ filme, clima, duracao, onGirar }: Props) {
+export function Resultado({ filme, motivos, onGirar }: Props) {
   const tempo = horas(filme.duracao);
   return (
     <article className="resultado">
@@ -49,8 +48,9 @@ export function Resultado({ filme, clima, duracao, onGirar }: Props) {
 
           <div className="resultado-porque">
             <span>Por que ele?</span>
-            <em>{clima}</em>
-            {duracao && <em>{duracao}</em>}
+            {motivos.map((m) => (
+              <em key={m}>{m}</em>
+            ))}
             {filme.ondeAssistir.map((p) => (
               <em key={p.id} className="com-logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

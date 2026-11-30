@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CLIMAS, DURACOES } from '@/lib/climas';
-import type { Destaque, Provedor, Sorteio } from '@/lib/tipos';
+import { CLIMAS, DURACOES, ESTILOS, epocas } from '@/lib/climas';
+import type { Destaque, Pessoa, Provedor, Sorteio } from '@/lib/tipos';
 import { type Gesture, type Mood, Narrador } from './Bit';
+import { BuscaPessoa } from './BuscaPessoa';
 import { Fundo } from './Fundo';
 import { Resultado } from './Resultado';
 import { montarGiro, Roleta } from './Roleta';
@@ -31,6 +32,12 @@ export function App() {
   const [selecionados, setSelecionados] = useState<number[]>([]);
   const [clima, setClima] = useState('leve');
   const [duracao, setDuracao] = useState('livre');
+  const [estilo, setEstilo] = useState('populares');
+  const [epoca, setEpoca] = useState('qualquer');
+  const [pessoa, setPessoa] = useState<Pessoa | null>(null);
+  const [nacional, setNacional] = useState(false);
+  const [maisAberto, setMaisAberto] = useState(false);
+  const [motivosGiro, setMotivosGiro] = useState<string[]>([]);
   const [fase, setFase] = useState<Fase>('escolha');
   const [sorteio, setSorteio] = useState<Sorteio | null>(null);
   const [giro, setGiro] = useState(0);
@@ -92,17 +99,26 @@ export function App() {
     if (!selecionados.length || fase === 'buscando' || fase === 'girando') return;
     setFase('buscando');
     setFala({ text: 'Procurando filmes nos seus streamings...', mood: 'thinking', gesture: 'think' });
-    const params = new URLSearchParams({ provedores: selecionados.join(','), clima, duracao });
+    const params = new URLSearchParams({ provedores: selecionados.join(','), clima, duracao, estilo, epoca });
+    if (pessoa) params.set('pessoa', String(pessoa.id));
+    if (nacional) params.set('nacional', '1');
     try {
       const r = await fetch(`/api/sortear?${params}`);
       if (r.status === 404) {
         setFase(sorteio ? 'resultado' : 'escolha');
-        setFala({ text: 'Não achei nada com esse filtro nos seus streamings. Tenta outro clima ou mais tempo.', mood: 'sad', gesture: 'shrug' });
+        setFala({
+          text: extras.length
+            ? `Não achei nada com essa combinação nos seus streamings. Tenta tirar um dos filtros extras (${extras.join(', ')}).`
+            : 'Não achei nada com esse filtro nos seus streamings. Tenta outro clima ou mais tempo.',
+          mood: 'sad',
+          gesture: 'shrug',
+        });
         return;
       }
       if (!r.ok) throw new Error(String(r.status));
       const novo: Sorteio = await r.json();
       setSorteio(novo);
+      setMotivosGiro([clima !== 'surpresa' ? nomeClima : '', duracao !== 'livre' ? nomeDuracao : '', ...extras].filter(Boolean));
       setGiro((g) => g + 1);
       setFase('girando');
       setFala(FRASES_GIRO[Math.floor(Math.random() * FRASES_GIRO.length)]);
@@ -127,6 +143,18 @@ export function App() {
   }
 
   const ocupado = fase === 'buscando' || fase === 'girando';
+  const listaEpocas = epocas();
+  const extras = [
+    estilo !== 'populares' ? ESTILOS.find((e) => e.id === estilo)?.nome : null,
+    epoca !== 'qualquer' ? listaEpocas.find((e) => e.id === epoca)?.nome : null,
+    pessoa ? `com ${pessoa.nome}` : null,
+    nacional ? 'Brasileiro' : null,
+  ].filter((v): v is string => Boolean(v));
+
+  function escolherPessoa(p: Pessoa | null) {
+    setPessoa(p);
+    if (p) setFala({ text: `Boa! Vou procurar filmes com ${p.nome} nos seus streamings.`, mood: 'happy', gesture: 'point' });
+  }
   const nomeClima = CLIMAS.find((c) => c.id === clima)?.nome ?? '';
   const nomeDuracao = DURACOES.find((d) => d.id === duracao)?.nome ?? '';
   const mostrarGiro = sorteio && faixaGiro && (fase === 'girando' || fase === 'resultado');
@@ -244,11 +272,80 @@ export function App() {
             {!selecionados.length && <p className="dica">Marque pelo menos um streaming.</p>}
           </div>
         </div>
+
+        <div className="mais">
+          <button type="button" className={`mais-botao${maisAberto ? ' aberto' : ''}`} onClick={() => setMaisAberto((v) => !v)} aria-expanded={maisAberto}>
+            <span className="mais-seta" aria-hidden="true" />
+            Mais filtros
+            {extras.length > 0 ? <em>{extras.length}</em> : <small>opcional</small>}
+          </button>
+          {extras.length > 0 && !maisAberto && <span className="mais-resumo">{extras.join(' · ')}</span>}
+          {extras.length > 0 && (
+            <button
+              type="button"
+              className="mais-limpar"
+              onClick={() => {
+                setEstilo('populares');
+                setEpoca('qualquer');
+                setPessoa(null);
+                setNacional(false);
+              }}
+              disabled={ocupado}
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+
+        {maisAberto && (
+          <div className="extras">
+            <div className="doca-bloco">
+              <div className="doca-titulo">Estilo do sorteio</div>
+              <div className="chips">
+                {ESTILOS.map((e) => (
+                  <button key={e.id} type="button" className={`chip${estilo === e.id ? ' ativo' : ''}`} onClick={() => setEstilo(e.id)} disabled={ocupado}>
+                    {e.nome}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="doca-bloco">
+              <div className="doca-titulo">Época</div>
+              <div className="chips">
+                {listaEpocas.map((e) => (
+                  <button key={e.id} type="button" className={`chip${epoca === e.id ? ' ativo' : ''}`} onClick={() => setEpoca(e.id)} disabled={ocupado}>
+                    {e.nome}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="doca-bloco">
+              <div className="doca-titulo">Com quem?</div>
+              <BuscaPessoa pessoa={pessoa} onEscolher={escolherPessoa} desativado={ocupado} />
+            </div>
+            <div className="doca-bloco">
+              <div className="doca-titulo">Origem</div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={nacional}
+                className={`interruptor${nacional ? ' ligado' : ''}`}
+                onClick={() => setNacional((v) => !v)}
+                disabled={ocupado}
+              >
+                <span className="interruptor-trilho" aria-hidden="true">
+                  <span />
+                </span>
+                Só filmes brasileiros
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <div ref={resultado} className="resultado-ancora">
         {sorteio && fase === 'resultado' && (
-          <Resultado filme={sorteio.filme} clima={nomeClima} duracao={nomeDuracao} onGirar={girar} />
+          <Resultado filme={sorteio.filme} motivos={motivosGiro} onGirar={girar} />
         )}
       </div>
 

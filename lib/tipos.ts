@@ -32,3 +32,11 @@ export interface Destaque {
   poster: string;
   fundo: string;
 }
+
+export interface Pessoa {
+  id: number;
+  nome: string;
+  foto: string | null;
+  funcao: string;
+  conhecidoPor: string;
+}

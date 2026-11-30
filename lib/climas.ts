@@ -27,3 +27,39 @@ export const DURACOES: Duracao[] = [
   { id: 'medio', nome: 'Até 2h', max: 120 },
   { id: 'livre', nome: 'Tanto faz' },
 ];
+
+// ---------- filtros opcionais ("Mais filtros") ----------
+
+export interface Estilo {
+  id: string;
+  nome: string;
+  ordem: string; // sort_by do TMDB
+  votosMin: number;
+  votosMax?: number;
+  notaMin: number;
+  paginas: number; // de quantas páginas do resultado o sorteio pode sair
+}
+
+export const ESTILOS: Estilo[] = [
+  { id: 'populares', nome: 'Populares', ordem: 'popularity.desc', votosMin: 150, notaMin: 6.2, paginas: 12 },
+  { id: 'avaliados', nome: 'Mais bem avaliados', ordem: 'vote_average.desc', votosMin: 1500, notaMin: 7.3, paginas: 5 },
+  { id: 'joias', nome: 'Joias escondidas', ordem: 'vote_average.desc', votosMin: 200, votosMax: 1500, notaMin: 7, paginas: 8 },
+  { id: 'qualquer', nome: 'Qualquer um', ordem: 'popularity.desc', votosMin: 50, notaMin: 5.5, paginas: 40 },
+];
+
+export interface Epoca {
+  id: string;
+  nome: string;
+  de?: string; // AAAA-MM-DD
+  ate?: string;
+}
+
+export function epocas(hoje = new Date()): Epoca[] {
+  const ano = hoje.getFullYear();
+  return [
+    { id: 'qualquer', nome: 'Qualquer época' },
+    { id: 'recentes', nome: 'Recentes', de: `${ano - 3}-01-01` },
+    { id: 'anos2000', nome: 'Anos 2000 e 2010', de: '2000-01-01', ate: '2019-12-31' },
+    { id: 'classicos', nome: 'Clássicos', ate: '1999-12-31' },
+  ];
+}

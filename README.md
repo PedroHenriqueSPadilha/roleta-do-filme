@@ -18,6 +18,15 @@ Feito em **Next.js (App Router) e TypeScript**, com os dados do [TMDB](https://w
 
 Os climas são combinações de gêneros do TMDB e estão em `lib/climas.ts`.
 
+**Mais filtros (opcionais):**
+
+- **Estilo do sorteio:** Populares, Mais bem avaliados, Joias escondidas (nota alta e poucos votos) e Qualquer um.
+- **Época:** Recentes, Anos 2000 e 2010, Clássicos.
+- **Com quem:** busca de ator, atriz ou diretor (`/api/pessoas`), que vira `with_people` no sorteio.
+- **Só filmes brasileiros:** `with_origin_country=BR`.
+
+Com ator ou só brasileiros, o mínimo de votos cai, senão a busca quase sempre volta vazia. Se nada passar no filtro, o Bit diz quais filtros extras estão ligados para você afrouxar.
+
 ## Rodar
 
 1. Crie uma chave gratuita em [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) e copie o **API Read Access Token**.

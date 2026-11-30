@@ -2,81 +2,135 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-const CARD = 170; // largura do pôster na faixa
-const GAP = 18;
-const DURACAO = 5200; // ms
+const DURACAO = 5600; // ms do giro
+const VISIVEIS = 4.6; // quantos pôsteres aparecem de cada lado do centro
 
 // Começa rápido e desacelera devagar, como uma roleta de verdade.
 function desacelerar(t: number): number {
   return 1 - (1 - t) ** 4;
 }
 
-// Faixa de pôsteres que corre e desacelera até parar no filme sorteado.
+interface Props {
+  itens: string[]; // pôsteres
+  alvo?: number; // índice do vencedor; sem alvo, a roleta só passeia devagar
+  onFim?: () => void;
+}
+
+// Roleta em "coverflow": o pôster do centro em destaque, os dos lados menores e girados.
 // A animação é feita por código (e não por CSS) para a gravação do vídeo controlar o tempo.
-export function Roleta({ posters, vencedor, onFim }: { posters: string[]; vencedor: string; onFim: () => void }) {
+export function Roleta({ itens, alvo, onFim }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
-  const faixa = useRef<HTMLDivElement>(null);
+  const cartas = useRef<(HTMLDivElement | null)[]>([]);
+  const [largura, setLargura] = useState(0);
   const [parou, setParou] = useState(false);
   const fim = useRef(onFim);
   fim.current = onFim;
 
-  // Faixa longa o bastante para girar: repete os pôsteres e põe o vencedor perto do fim.
-  const [itens] = useState(() => {
-    const base = posters.length ? posters : [vencedor];
-    const lista: string[] = [];
-    while (lista.length < 42) lista.push(...base);
-    const alvo = lista.length - 6;
-    lista[alvo] = vencedor;
-    return { lista, alvo };
-  });
-
+  // Tamanho do pôster acompanha a largura disponível.
   useLayoutEffect(() => {
-    const largura = caixa.current?.clientWidth ?? 1000;
-    const destino = -(itens.alvo * (CARD + GAP)) + largura / 2 - CARD / 2;
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => setLargura(el.clientWidth);
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const W = Math.round(Math.max(120, Math.min(250, largura * 0.26)));
+  const H = Math.round(W * 1.5);
+
+  useEffect(() => {
+    if (!largura || !itens.length) return;
+    const n = itens.length;
+    const girando = alvo !== undefined;
     let raf = 0;
     let inicio = 0;
     let acabou = false;
+
+    const desenhar = (p: number) => {
+      for (let i = 0; i < n; i++) {
+        const el = cartas.current[i];
+        if (!el) continue;
+        let d = i - p;
+        if (!girando) d = ((((d + n / 2) % n) + n) % n) - n / 2; // passeio em círculo
+        const a = Math.abs(d);
+        if (a > VISIVEIS + 0.5) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        const lado = Math.sign(d);
+        const x = lado * (a <= 1 ? a * W * 0.8 : W * 0.8 + (a - 1) * W * 0.52);
+        const escala = 1 - Math.min(a, 4) * 0.1;
+        const giro = -Math.max(-1, Math.min(1, d)) * 32;
+        const fundo = -Math.min(a, 4) * 70;
+        el.style.visibility = 'visible';
+        el.style.transform = `translate(-50%, -50%) translateX(${x}px) translateZ(${fundo}px) rotateY(${giro}deg) scale(${escala})`;
+        el.style.zIndex = String(1000 - Math.round(a * 10));
+        el.style.opacity = String(Math.max(0, 1 - Math.max(0, a - 3.2) * 0.7));
+        el.style.filter = `brightness(${1 - Math.min(a, 3) * 0.17})`;
+      }
+    };
+
     const passo = (agora: number) => {
       if (!inicio) inicio = agora;
-      const t = Math.min(1, (agora - inicio) / DURACAO);
-      if (faixa.current) faixa.current.style.transform = `translateX(${destino * desacelerar(t)}px)`;
-      if (t < 1) {
+      const dt = agora - inicio;
+      if (girando) {
+        const t = Math.min(1, dt / DURACAO);
+        desenhar(alvo * desacelerar(t));
+        if (t < 1) raf = requestAnimationFrame(passo);
+        else if (!acabou) {
+          acabou = true;
+          setParou(true);
+          fim.current?.();
+        }
+      } else {
+        desenhar(dt / 2600); // um pôster a cada 2,6 s
         raf = requestAnimationFrame(passo);
-      } else if (!acabou) {
-        acabou = true;
-        setParou(true);
-        fim.current();
       }
     };
     raf = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(raf);
-  }, [itens]);
-
-  // Pré-carrega os pôsteres para a faixa não girar com buracos.
-  useEffect(() => {
-    for (const src of new Set(itens.lista)) {
-      const img = new Image();
-      img.src = src;
-    }
-  }, [itens]);
+  }, [itens, alvo, largura, W]);
 
   return (
-    <div className="roleta" ref={caixa}>
-      <div className="roleta-marcador" aria-hidden="true" />
-      <div className="roleta-faixa" ref={faixa} style={{ gap: GAP }}>
-        {itens.lista.map((src, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={i}
-            src={src}
-            alt=""
-            width={CARD}
-            height={CARD * 1.5}
-            className={`roleta-poster${parou && i === itens.alvo ? ' vencedor' : ''}`}
-            draggable={false}
-          />
-        ))}
-      </div>
+    <div className="roleta" ref={caixa} style={{ height: H + 60 }}>
+      {itens.length === 0
+        ? [-2, -1, 0, 1, 2].map((d) => (
+            <div
+              key={d}
+              className="carta esqueleto"
+              style={{
+                width: W,
+                height: H,
+                transform: `translate(-50%, -50%) translateX(${d * W * 0.8}px) scale(${1 - Math.abs(d) * 0.1})`,
+                zIndex: 10 - Math.abs(d),
+              }}
+            />
+          ))
+        : itens.map((src, i) => (
+            <div
+              key={i}
+              ref={(el) => {
+                cartas.current[i] = el;
+              }}
+              className={`carta${parou && i === alvo ? ' vencedor' : ''}`}
+              style={{ width: W, height: H, visibility: 'hidden' }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" draggable={false} />
+            </div>
+          ))}
     </div>
   );
+}
+
+// Monta a faixa do giro: repete os pôsteres e põe o vencedor perto do fim.
+export function montarGiro(posters: string[], vencedor: string): { itens: string[]; alvo: number } {
+  const base = posters.length ? posters : [vencedor];
+  const itens: string[] = [];
+  while (itens.length < 46) itens.push(...base);
+  const alvo = itens.length - 6;
+  itens[alvo] = vencedor;
+  return { itens, alvo };
 }

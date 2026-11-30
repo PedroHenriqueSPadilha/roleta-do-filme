@@ -7,39 +7,63 @@ function horas(min: number | null): string | null {
   return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`;
 }
 
-// Cartão do filme sorteado, com o fundo do próprio filme.
-export function Resultado({ filme }: { filme: FilmeSorteado }) {
-  const detalhes = [filme.ano, horas(filme.duracao), filme.generos.slice(0, 3).join(', ')].filter(Boolean);
+interface Props {
+  filme: FilmeSorteado;
+  clima: string;
+  duracao: string;
+  onGirar: () => void;
+}
+
+// Cartão do filme sorteado, com cara de pôster de cinema.
+export function Resultado({ filme, clima, duracao, onGirar }: Props) {
+  const tempo = horas(filme.duracao);
   return (
-    <article className="resultado" style={filme.fundo ? { backgroundImage: `url(${filme.fundo})` } : undefined}>
-      <div className="resultado-veu">
+    <article className="resultado">
+      {filme.fundo && <div className="resultado-fundo" style={{ backgroundImage: `url(${filme.fundo})` }} aria-hidden="true" />}
+      <div className="resultado-conteudo">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="resultado-poster" src={filme.poster} alt={`Pôster de ${filme.titulo}`} width={220} height={330} />
+        <img className="resultado-poster" src={filme.poster} alt={`Pôster de ${filme.titulo}`} width={260} height={390} />
         <div className="resultado-info">
-          <p className="resultado-rotulo">O filme de hoje é</p>
+          <p className="sobretitulo">O filme de hoje é</p>
           <h2>{filme.titulo}</h2>
-          <p className="resultado-detalhes">{detalhes.join(' · ')}</p>
-          <p className="resultado-nota">
-            <strong>{filme.nota.toFixed(1).replace('.', ',')}</strong>
-            <span>
-              nota no TMDB
-              <br />
-              {filme.votos.toLocaleString('pt-BR')} votos
+
+          <div className="resultado-meta">
+            <span className="nota">
+              <strong>{filme.nota.toFixed(1).replace('.', ',')}</strong>
+              <small>
+                TMDB
+                <br />
+                {filme.votos.toLocaleString('pt-BR')} votos
+              </small>
             </span>
-          </p>
+            {filme.ano && <span className="pilula">{filme.ano}</span>}
+            {tempo && <span className="pilula">{tempo}</span>}
+            {filme.generos.slice(0, 3).map((g) => (
+              <span key={g} className="pilula">
+                {g}
+              </span>
+            ))}
+          </div>
+
           <p className="resultado-sinopse">{filme.sinopse}</p>
-          {filme.ondeAssistir.length > 0 && (
-            <div className="resultado-onde">
-              <span>Disponível no seu streaming:</span>
-              {filme.ondeAssistir.map((p) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.logo} alt={p.nome} title={p.nome} width={40} height={40} />
-              ))}
-            </div>
-          )}
+
+          <div className="resultado-porque">
+            <span>Por que ele?</span>
+            <em>{clima}</em>
+            {duracao && <em>{duracao}</em>}
+            {filme.ondeAssistir.map((p) => (
+              <em key={p.id} className="com-logo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.logo} alt="" width={22} height={22} />
+                {p.nome}
+              </em>
+            ))}
+          </div>
+
           <div className="resultado-acoes">
             {filme.trailer && (
               <a className="botao" href={`https://www.youtube.com/watch?v=${filme.trailer}`} target="_blank" rel="noreferrer">
+                <span className="play" aria-hidden="true" />
                 Ver trailer
               </a>
             )}
@@ -48,6 +72,9 @@ export function Resultado({ filme }: { filme: FilmeSorteado }) {
                 Onde assistir
               </a>
             )}
+            <button type="button" className="botao fantasma" onClick={onGirar}>
+              Girar de novo
+            </button>
           </div>
         </div>
       </div>

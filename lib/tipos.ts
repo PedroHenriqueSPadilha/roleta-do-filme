@@ -25,3 +25,10 @@ export interface Sorteio {
   filme: FilmeSorteado;
   posters: string[]; // os outros pôsteres que passam na roleta
 }
+
+export interface Destaque {
+  id: number;
+  titulo: string;
+  poster: string;
+  fundo: string;
+}

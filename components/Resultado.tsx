@@ -2,15 +2,9 @@
 
 import { useState } from 'react';
 import type { FilmeSorteado } from '@/lib/tipos';
+import { horas } from '@/lib/formato';
 import { IconeGirar } from './IconeGirar';
 import { TrailerModal } from './TrailerModal';
-
-function horas(min: number | null): string | null {
-  if (!min) return null;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`;
-}
 
 interface Props {
   filme: FilmeSorteado;
@@ -87,7 +81,7 @@ export function Resultado({ filme, motivos, onGirar, rotuloGirar, ocupado }: Pro
           </div>
         </div>
       </div>
-      {vendoTrailer && <TrailerModal titulo={filme.titulo} trailers={filme.trailers} onFechar={() => setVendoTrailer(false)} />}
+      {vendoTrailer && <TrailerModal filme={filme} onFechar={() => setVendoTrailer(false)} />}
     </article>
   );
 }

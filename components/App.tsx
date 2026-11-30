@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { preconnect } from 'react-dom';
+import { precarregar } from '@/lib/precarregar';
 import { CLIMAS, DURACOES, ESTILOS, epocas } from '@/lib/climas';
 import type { Destaque, Pessoa, Provedor, Sorteio } from '@/lib/tipos';
 import { type Gesture, type Mood, Narrador } from './Bit';
@@ -26,6 +28,9 @@ const FRASES_GIRO: Fala[] = [
 ];
 
 export function App() {
+  // Abre a conexão com o servidor de imagens do TMDB logo de cara.
+  preconnect('https://image.tmdb.org');
+
   const [provedores, setProvedores] = useState<Provedor[]>([]);
   const [erroProvedores, setErroProvedores] = useState(false);
   const [destaques, setDestaques] = useState<Destaque[]>([]);
@@ -63,7 +68,16 @@ export function App() {
       .catch(() => setErroProvedores(true));
     fetch('/api/destaques')
       .then((r) => r.json())
-      .then((d: { destaques: Destaque[] }) => setDestaques(d.destaques))
+      .then(async (d: { destaques: Destaque[] }) => {
+        // Os pôsteres que aparecem de cara entram já carregados.
+        // A roleta parada começa mostrando os primeiros e os últimos da lista.
+        await precarregar(
+          [...d.destaques.slice(0, 6), ...d.destaques.slice(-5)].map((x) => x.poster),
+          2500,
+        );
+        setDestaques(d.destaques);
+        precarregar(d.destaques.map((x) => x.poster), 8000);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -95,16 +109,47 @@ export function App() {
     }
   }
 
+  // Filtros atuais como texto: identifica se o sorteio guardado ainda vale.
+  const params = new URLSearchParams({ provedores: [...selecionados].sort((a, b) => a - b).join(','), clima, duracao, estilo, epoca });
+  if (pessoa) params.set('pessoa', String(pessoa.id));
+  if (nacional) params.set('nacional', '1');
+  const chave = params.toString();
+
+  // Próximo sorteio já buscado, com as imagens carregadas: o giro começa na hora.
+  const pronto = useRef<{ chave: string; sorteio: Promise<Sorteio | 404 | null> } | null>(null);
+
+  function buscarSorteio(q: string): Promise<Sorteio | 404 | null> {
+    return fetch(`/api/sortear?${q}`)
+      .then(async (r) => {
+        if (r.status === 404) return 404 as const;
+        if (!r.ok) return null;
+        const novo: Sorteio = await r.json();
+        // A roleta só gira com todos os pôsteres já na memória: sem quadro vazio passando.
+        await precarregar([novo.filme.poster, ...novo.posters]);
+        if (novo.filme.fundo) precarregar([novo.filme.fundo], 8000);
+        return novo;
+      })
+      .catch(() => null);
+  }
+
+  useEffect(() => {
+    if (!selecionados.length || fase === 'buscando') return;
+    if (pronto.current?.chave === chave) return;
+    const espera = setTimeout(() => {
+      pronto.current = { chave, sorteio: buscarSorteio(chave) };
+    }, 500);
+    return () => clearTimeout(espera);
+  }, [chave, fase, selecionados.length]);
+
   async function girar() {
     if (!selecionados.length || fase === 'buscando' || fase === 'girando') return;
     setFase('buscando');
     setFala({ text: 'Procurando filmes nos seus streamings...', mood: 'thinking', gesture: 'think' });
-    const params = new URLSearchParams({ provedores: selecionados.join(','), clima, duracao, estilo, epoca });
-    if (pessoa) params.set('pessoa', String(pessoa.id));
-    if (nacional) params.set('nacional', '1');
+    const guardado = pronto.current?.chave === chave ? pronto.current.sorteio : null;
+    pronto.current = null;
     try {
-      const r = await fetch(`/api/sortear?${params}`);
-      if (r.status === 404) {
+      const resposta = await (guardado ?? buscarSorteio(chave));
+      if (resposta === 404) {
         setFase(sorteio ? 'resultado' : 'escolha');
         setFala({
           text: extras.length
@@ -115,8 +160,8 @@ export function App() {
         });
         return;
       }
-      if (!r.ok) throw new Error(String(r.status));
-      const novo: Sorteio = await r.json();
+      if (!resposta) throw new Error('falha no sorteio');
+      const novo = resposta;
       setSorteio(novo);
       setMotivosGiro([clima !== 'surpresa' ? nomeClima : '', duracao !== 'livre' ? nomeDuracao : '', ...extras].filter(Boolean));
       setGiro((g) => g + 1);

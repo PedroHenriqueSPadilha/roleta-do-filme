@@ -28,6 +28,7 @@ export function BuscaPessoa({ pessoa, onEscolher, desativado }: { pessoa: Pessoa
   const [marcado, setMarcado] = useState(0);
   const [buscando, setBuscando] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
+  const lista = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const q = texto.trim();
@@ -52,6 +53,13 @@ export function BuscaPessoa({ pessoa, onEscolher, desativado }: { pessoa: Pessoa
       controle.abort();
     };
   }, [texto]);
+
+  const mostrar = !pessoa && aberto && texto.trim().length >= 2;
+
+  // A lista fica dentro do painel, que pode rolar: garante que as sugestões apareçam inteiras.
+  useEffect(() => {
+    if (mostrar && sugestoes.length) lista.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [mostrar, sugestoes]);
 
   function escolher(p: Pessoa) {
     onEscolher(p);
@@ -83,7 +91,6 @@ export function BuscaPessoa({ pessoa, onEscolher, desativado }: { pessoa: Pessoa
     );
   }
 
-  const mostrar = aberto && texto.trim().length >= 2;
 
   return (
     <div className="busca-pessoa">
@@ -122,7 +129,7 @@ export function BuscaPessoa({ pessoa, onEscolher, desativado }: { pessoa: Pessoa
         aria-controls="sugestoes-pessoa"
       />
       {mostrar && (
-        <ul className="sugestoes" id="sugestoes-pessoa" role="listbox">
+        <ul ref={lista} className="sugestoes" id="sugestoes-pessoa" role="listbox">
           {buscando && !sugestoes.length && <li className="sugestao-vazia">Procurando...</li>}
           {!buscando && !sugestoes.length && <li className="sugestao-vazia">Ninguém encontrado com esse nome.</li>}
           {sugestoes.map((p, i) => (

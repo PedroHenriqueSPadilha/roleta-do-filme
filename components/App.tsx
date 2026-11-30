@@ -5,7 +5,9 @@ import { preconnect } from 'react-dom';
 import { precarregar } from '@/lib/precarregar';
 import { CLIMAS, DURACOES, ESTILOS, epocas } from '@/lib/climas';
 import type { Destaque, Pessoa, Provedor, Sorteio } from '@/lib/tipos';
-import { type Gesture, type Mood, Narrador } from './Bit';
+import { IconeGirar } from './IconeGirar';
+import { Logo } from './Logo';
+import { type Gesture, type Mood, Narrador } from './Pipoca';
 import { BuscaPessoa } from './BuscaPessoa';
 import { Fundo } from './Fundo';
 import { Resultado } from './Resultado';
@@ -21,11 +23,29 @@ interface Fala {
 
 const CHAVE = 'roleta.provedores';
 
+// Nome curto embaixo do logo, para caber no quadradinho.
+const NOME_CURTO: Record<string, string> = {
+  'Prime Video': 'Prime',
+  'Apple TV+': 'Apple TV',
+  'Claro Video': 'Claro',
+  'Paramount+': 'Paramount',
+};
+
 const FRASES_GIRO: Fala[] = [
   { text: 'Girando... deixa comigo!', mood: 'surprised', gesture: 'cheer' },
   { text: 'Vamos ver o que o destino escolheu para hoje...', mood: 'thinking', gesture: 'think' },
-  { text: 'Roda, roda, roda... A pipoca já está no micro-ondas?', mood: 'happy', gesture: 'cheer' },
+  { text: 'Roda, roda, roda... Já estou estourando de ansiedade!', mood: 'happy', gesture: 'cheer' },
 ];
+
+// Tempo com o pôster escolhido em destaque antes de abrir os detalhes.
+const PAUSA_REVELAR = 1100;
+
+// O elemento cabe inteiro na tela?
+function inteiroNaTela(el: HTMLElement | null): boolean {
+  if (!el) return true;
+  const r = el.getBoundingClientRect();
+  return r.top >= 0 && r.bottom <= innerHeight;
+}
 
 export function App() {
   // Abre a conexão com o servidor de imagens do TMDB logo de cara.
@@ -47,13 +67,15 @@ export function App() {
   const [sorteio, setSorteio] = useState<Sorteio | null>(null);
   const [giro, setGiro] = useState(0);
   const [fala, setFala] = useState<Fala>({
-    text: 'Oi, eu sou o Bit! Marca os streamings que você assina que eu escolho o filme de hoje.',
+    text: 'Oi, eu sou a Pipoca! Marca os streamings que você assina que eu escolho o filme de hoje.',
     mood: 'happy',
     gesture: 'wave',
   });
+  const [revelado, setRevelado] = useState(false);
   const jaOrientou = useRef(false);
-  const resultado = useRef<HTMLDivElement>(null);
-  const palco = useRef<HTMLDivElement>(null);
+  const narrador = useRef<HTMLDivElement>(null);
+  const palco = useRef<HTMLElement>(null);
+  const giroAtual = useRef(0);
 
   useEffect(() => {
     try {
@@ -81,23 +103,32 @@ export function App() {
       .catch(() => undefined);
   }, []);
 
-  // Ao girar, traz a roleta para o meio da tela. Rola só depois de a tela se redesenhar:
-  // feita no clique, a rolagem suave era cancelada pela troca de texto do Bit.
+  // Telas menores: ao girar, mostra a Pipoca e a roleta; ao revelar, desce até os detalhes.
+  // Quando tudo cabe na mesma tela, nada rola.
+  // Rola só depois de a tela se redesenhar: feita no clique, a rolagem suave era cancelada.
   useEffect(() => {
-    if (fase !== 'buscando') return;
+    if (fase !== 'girando') return;
     const id = requestAnimationFrame(() => {
-      const el = palco.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (r.top >= 0 && r.bottom <= innerHeight) return;
-      window.scrollTo({ top: Math.max(0, scrollY + r.top - (innerHeight - r.height) / 2), behavior: 'smooth' });
+      if (inteiroNaTela(palco.current)) return;
+      const alvo = narrador.current ?? palco.current;
+      if (alvo) window.scrollTo({ top: Math.max(0, scrollY + alvo.getBoundingClientRect().top - 8), behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(id);
-  }, [fase]);
+  }, [fase, giro]);
+
+  useEffect(() => {
+    if (!revelado) return;
+    const id = requestAnimationFrame(() => {
+      const el = palco.current;
+      if (!el || inteiroNaTela(el)) return;
+      window.scrollTo({ top: Math.max(0, scrollY + el.getBoundingClientRect().top - 8), behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [revelado]);
 
   const faixaGiro = useMemo(() => (sorteio ? montarGiro(sorteio.posters, sorteio.filme.poster) : null), [sorteio]);
   const faixaParada = useMemo(() => destaques.map((d) => d.poster), [destaques]);
-  const fundo = sorteio && fase === 'resultado' ? sorteio.filme.fundo : destaques[0]?.fundo ?? null;
+  const fundo = revelado && sorteio ? sorteio.filme.fundo : destaques[0]?.fundo ?? null;
 
   function alternar(id: number) {
     const novos = selecionados.includes(id) ? selecionados.filter((v) => v !== id) : [...selecionados, id];
@@ -163,6 +194,8 @@ export function App() {
       if (!resposta) throw new Error('falha no sorteio');
       const novo = resposta;
       setSorteio(novo);
+      setRevelado(false);
+      giroAtual.current += 1;
       setMotivosGiro([clima !== 'surpresa' ? nomeClima : '', duracao !== 'livre' ? nomeDuracao : '', ...extras].filter(Boolean));
       setGiro((g) => g + 1);
       setFase('girando');
@@ -180,11 +213,14 @@ export function App() {
     const onde = ondeAssistir.map((p) => p.nome);
     const lugar = onde.length > 1 ? `${onde.slice(0, -1).join(', ')} e ${onde[onde.length - 1]}` : onde[0];
     setFala({
-      text: lugar ? `Saiu "${titulo}"! Está no ${lugar}. Pipoca pronta?` : `Saiu "${titulo}"! Confira onde assistir aqui embaixo.`,
+      text: lugar ? `Saiu "${titulo}"! Está no ${lugar}. Bora assistir?` : `Saiu "${titulo}"! Veja onde assistir nos detalhes.`,
       mood: 'happy',
       gesture: 'cheer',
     });
-    setTimeout(() => resultado.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1400);
+    const deste = giroAtual.current;
+    setTimeout(() => {
+      if (giroAtual.current === deste) setRevelado(true);
+    }, PAUSA_REVELAR);
   }
 
   const ocupado = fase === 'buscando' || fase === 'girando';
@@ -204,212 +240,222 @@ export function App() {
   const nomeDuracao = DURACOES.find((d) => d.id === duracao)?.nome ?? '';
   const mostrarGiro = sorteio && faixaGiro && (fase === 'girando' || fase === 'resultado');
 
+  const rotuloGirar = fase === 'buscando' ? 'Procurando...' : fase === 'girando' ? 'Girando...' : sorteio ? 'Girar de novo' : 'Girar a roleta';
+
   return (
     <div className="app">
       <Fundo src={fundo} />
 
       <header className="topo">
         <div className="marca">
-          <span className="marca-icone" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
+          <Logo size={38} />
           Roleta do Filme
         </div>
-        <a className="topo-link" href="https://github.com/PedroHenriqueSPadilha/roleta-do-filme" target="_blank" rel="noreferrer">
-          Código no GitHub
-        </a>
+        <div className="topo-dir">
+          <span className="topo-autor">
+            Feito por{' '}
+            <a href="https://github.com/PedroHenriqueSPadilha" target="_blank" rel="noreferrer">
+              Pedro Henrique
+            </a>
+          </span>
+          <a className="topo-link" href="https://github.com/PedroHenriqueSPadilha/roleta-do-filme" target="_blank" rel="noreferrer">
+            Código no GitHub
+          </a>
+        </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-texto">
-          <span className="sobretitulo">O que assistir hoje?</span>
-          <h1>
-            Deixa que o <em>Bit</em> escolhe o filme de hoje.
-          </h1>
-          <p>Marque onde você assina, escolha o clima e gire. Só sai filme que está no seu catálogo.</p>
-          <Narrador text={fala.text} mood={fala.mood} gesture={fala.gesture} />
-        </div>
-        <div className="hero-roleta" ref={palco}>
-          {mostrarGiro ? (
-            <Roleta key={giro} itens={faixaGiro.itens} alvo={faixaGiro.alvo} onFim={parou} />
-          ) : (
-            <Roleta key="parada" itens={faixaParada} />
-          )}
-        </div>
-      </section>
-
-      <section className="doca" aria-label="Escolhas da roleta">
-        <div className="doca-bloco">
-          <div className="doca-titulo">
-            <span>1</span> Onde você assina?
-            <small>{selecionados.length ? `${selecionados.length} selecionado${selecionados.length > 1 ? 's' : ''}` : 'toque para marcar'}</small>
+      <main className="tela">
+        <div className="lado">
+          <div className="lado-narrador" ref={narrador}>
+            <Narrador text={fala.text} mood={fala.mood} gesture={fala.gesture} />
           </div>
-          {erroProvedores && <p className="aviso">Não consegui carregar os streamings. Recarregue a página.</p>}
-          <div className="logos">
-            {provedores.length === 0 && !erroProvedores
-              ? Array.from({ length: 12 }, (_, i) => <div key={i} className="logo esqueleto" />)
-              : provedores.map((p) => {
-                  const ativo = selecionados.includes(p.id);
-                  return (
+
+          <section className="painel" aria-label="Escolhas da roleta">
+            <div className="painel-rolagem">
+              <div className="bloco">
+                <div className="bloco-titulo">
+                  <span>1</span> Onde você assina?
+                  <small>{selecionados.length ? `${selecionados.length} selecionado${selecionados.length > 1 ? 's' : ''}` : 'toque para marcar'}</small>
+                </div>
+                {erroProvedores && <p className="aviso">Não consegui carregar os streamings. Recarregue a página.</p>}
+                <div className="logos">
+                  {provedores.length === 0 && !erroProvedores
+                    ? Array.from({ length: 12 }, (_, i) => <div key={i} className="logo esqueleto" />)
+                    : provedores.map((p) => {
+                        const ativo = selecionados.includes(p.id);
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={`logo${ativo ? ' ativo' : ''}`}
+                            onClick={() => alternar(p.id)}
+                            aria-pressed={ativo}
+                            aria-label={p.nome}
+                            title={p.nome}
+                            disabled={ocupado}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={p.logo} alt="" width={44} height={44} />
+                            <span>{NOME_CURTO[p.nome] ?? p.nome}</span>
+                          </button>
+                        );
+                      })}
+                </div>
+              </div>
+
+              <div className="bloco">
+                <div className="bloco-titulo">
+                  <span>2</span> Qual o clima?
+                </div>
+                <div className="chips">
+                  {CLIMAS.map((c) => (
+                    <button key={c.id} type="button" className={`chip${clima === c.id ? ' ativo' : ''}`} onClick={() => setClima(c.id)} disabled={ocupado}>
+                      {c.nome}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bloco">
+                <div className="bloco-titulo">
+                  <span>3</span> Quanto tempo você tem?
+                </div>
+                <div className="segmentos" role="radiogroup">
+                  {DURACOES.map((d) => (
                     <button
-                      key={p.id}
+                      key={d.id}
                       type="button"
-                      className={`logo${ativo ? ' ativo' : ''}`}
-                      onClick={() => alternar(p.id)}
-                      aria-pressed={ativo}
-                      title={p.nome}
+                      role="radio"
+                      aria-checked={duracao === d.id}
+                      className={duracao === d.id ? 'ativo' : ''}
+                      onClick={() => setDuracao(d.id)}
                       disabled={ocupado}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.logo} alt="" width={52} height={52} />
-                      <span>{p.nome}</span>
+                      {d.nome}
                     </button>
-                  );
-                })}
-          </div>
-        </div>
-
-        <div className="doca-linha">
-          <div className="doca-bloco">
-            <div className="doca-titulo">
-              <span>2</span> Qual o clima?
-            </div>
-            <div className="chips">
-              {CLIMAS.map((c) => (
-                <button key={c.id} type="button" className={`chip${clima === c.id ? ' ativo' : ''}`} onClick={() => setClima(c.id)} disabled={ocupado}>
-                  {c.nome}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="doca-bloco">
-            <div className="doca-titulo">
-              <span>3</span> Quanto tempo você tem?
-            </div>
-            <div className="segmentos" role="radiogroup">
-              {DURACOES.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={duracao === d.id}
-                  className={duracao === d.id ? 'ativo' : ''}
-                  onClick={() => setDuracao(d.id)}
-                  disabled={ocupado}
-                >
-                  {d.nome}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="doca-acao">
-            <button type="button" className="girar" onClick={girar} disabled={!selecionados.length || ocupado}>
-              <svg className={`girar-icone${ocupado ? ' rodando' : ''}`} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-                <path d="M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {fase === 'buscando' ? 'Procurando...' : fase === 'girando' ? 'Girando...' : sorteio ? 'Girar de novo' : 'Girar a roleta'}
-            </button>
-            {!selecionados.length && <p className="dica">Marque pelo menos um streaming.</p>}
-          </div>
-        </div>
-
-        <div className="mais">
-          <button type="button" className={`mais-botao${maisAberto ? ' aberto' : ''}`} onClick={() => setMaisAberto((v) => !v)} aria-expanded={maisAberto}>
-            <span className="mais-seta" aria-hidden="true" />
-            Mais filtros
-            {extras.length > 0 ? <em>{extras.length}</em> : <small>opcional</small>}
-          </button>
-          {extras.length > 0 && !maisAberto && <span className="mais-resumo">{extras.join(' · ')}</span>}
-          {extras.length > 0 && (
-            <button
-              type="button"
-              className="mais-limpar"
-              onClick={() => {
-                setEstilo('populares');
-                setEpoca('qualquer');
-                setPessoa(null);
-                setNacional(false);
-              }}
-              disabled={ocupado}
-            >
-              Limpar filtros
-            </button>
-          )}
-        </div>
-
-        {maisAberto && (
-          <div className="extras">
-            <div className="doca-bloco">
-              <div className="doca-titulo">Estilo do sorteio</div>
-              <div className="chips">
-                {ESTILOS.map((e) => (
-                  <button key={e.id} type="button" className={`chip${estilo === e.id ? ' ativo' : ''}`} onClick={() => setEstilo(e.id)} disabled={ocupado}>
-                    {e.nome}
-                  </button>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="doca-bloco">
-              <div className="doca-titulo">Época</div>
-              <div className="chips">
-                {listaEpocas.map((e) => (
-                  <button key={e.id} type="button" className={`chip${epoca === e.id ? ' ativo' : ''}`} onClick={() => setEpoca(e.id)} disabled={ocupado}>
-                    {e.nome}
+
+              <div className="mais">
+                <button type="button" className={`mais-botao${maisAberto ? ' aberto' : ''}`} onClick={() => setMaisAberto((v) => !v)} aria-expanded={maisAberto}>
+                  <span className="mais-seta" aria-hidden="true" />
+                  Mais filtros
+                  {extras.length > 0 ? <em>{extras.length}</em> : <small>opcional</small>}
+                </button>
+                {extras.length > 0 && (
+                  <button
+                    type="button"
+                    className="mais-limpar"
+                    onClick={() => {
+                      setEstilo('populares');
+                      setEpoca('qualquer');
+                      setPessoa(null);
+                      setNacional(false);
+                    }}
+                    disabled={ocupado}
+                  >
+                    Limpar
                   </button>
-                ))}
+                )}
+                {extras.length > 0 && !maisAberto && <span className="mais-resumo">{extras.join(' · ')}</span>}
               </div>
+
+              {maisAberto && (
+                <div className="extras">
+                  <div className="bloco">
+                    <div className="bloco-titulo">Estilo do sorteio</div>
+                    <div className="chips">
+                      {ESTILOS.map((e) => (
+                        <button key={e.id} type="button" className={`chip${estilo === e.id ? ' ativo' : ''}`} onClick={() => setEstilo(e.id)} disabled={ocupado}>
+                          {e.nome}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bloco">
+                    <div className="bloco-titulo">Época</div>
+                    <div className="chips">
+                      {listaEpocas.map((e) => (
+                        <button key={e.id} type="button" className={`chip${epoca === e.id ? ' ativo' : ''}`} onClick={() => setEpoca(e.id)} disabled={ocupado}>
+                          {e.nome}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bloco">
+                    <div className="bloco-titulo">Com quem?</div>
+                    <BuscaPessoa pessoa={pessoa} onEscolher={escolherPessoa} desativado={ocupado} />
+                  </div>
+                  <div className="bloco">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={nacional}
+                      className={`interruptor${nacional ? ' ligado' : ''}`}
+                      onClick={() => setNacional((v) => !v)}
+                      disabled={ocupado}
+                    >
+                      <span className="interruptor-trilho" aria-hidden="true">
+                        <span />
+                      </span>
+                      Só filmes brasileiros
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="doca-bloco">
-              <div className="doca-titulo">Com quem?</div>
-              <BuscaPessoa pessoa={pessoa} onEscolher={escolherPessoa} desativado={ocupado} />
-            </div>
-            <div className="doca-bloco">
-              <div className="doca-titulo">Origem</div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={nacional}
-                className={`interruptor${nacional ? ' ligado' : ''}`}
-                onClick={() => setNacional((v) => !v)}
-                disabled={ocupado}
-              >
-                <span className="interruptor-trilho" aria-hidden="true">
-                  <span />
-                </span>
-                Só filmes brasileiros
+
+            <div className="painel-acao">
+              <button type="button" className="girar" onClick={girar} disabled={!selecionados.length || ocupado}>
+                <IconeGirar rodando={ocupado} />
+                {rotuloGirar}
               </button>
+              {!selecionados.length && <p className="dica">Marque pelo menos um streaming.</p>}
             </div>
-          </div>
-        )}
-      </section>
+          </section>
+        </div>
 
-      <div ref={resultado} className="resultado-ancora">
-        {sorteio && fase === 'resultado' && (
-          <Resultado filme={sorteio.filme} motivos={motivosGiro} onGirar={girar} />
-        )}
-      </div>
-
-      <footer className="rodape">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
-          alt="TMDB"
-          width={90}
-          height={12}
-        />
-        <p>
-          Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Dados de onde assistir: JustWatch. Feito por{' '}
-          <a href="https://github.com/PedroHenriqueSPadilha" target="_blank" rel="noreferrer">
-            Pedro Henrique
-          </a>
-          .
-        </p>
-      </footer>
+        <section className={`palco${revelado ? ' com-resultado' : ''}`} ref={palco} aria-label="Roleta">
+          {revelado && sorteio ? (
+            <Resultado filme={sorteio.filme} motivos={motivosGiro} onGirar={girar} rotuloGirar={rotuloGirar} ocupado={ocupado} />
+          ) : (
+            <>
+              <div className="palco-titulo">
+                <span className="sobretitulo">O que assistir hoje?</span>
+                <h1>
+                  Deixa que a <em>Pipoca</em> escolhe o filme de hoje.
+                </h1>
+              </div>
+              <div className="palco-roleta">
+                {mostrarGiro ? (
+                  <Roleta key={giro} itens={faixaGiro.itens} alvo={faixaGiro.alvo} onFim={parou} />
+                ) : (
+                  <Roleta key="parada" itens={faixaParada} />
+                )}
+              </div>
+            </>
+          )}
+          <Creditos className="no-palco" />
+        </section>
+      </main>
+      <Creditos className="no-pe" />
     </div>
+  );
+}
+
+// Crédito exigido pelo TMDB. No desktop fica no pé do palco; no celular, no fim da página.
+function Creditos({ className }: { className: string }) {
+  return (
+    <p className={`creditos ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
+        alt="TMDB"
+        width={72}
+        height={10}
+      />
+      Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Onde assistir: JustWatch.
+    </p>
   );
 }

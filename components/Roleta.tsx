@@ -21,23 +21,27 @@ interface Props {
 export function Roleta({ itens, alvo, onFim }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const cartas = useRef<(HTMLDivElement | null)[]>([]);
-  const [largura, setLargura] = useState(0);
+  const [tam, setTam] = useState({ w: 0, h: 0 });
   const [parou, setParou] = useState(false);
   const fim = useRef(onFim);
   fim.current = onFim;
 
-  // Tamanho do pôster acompanha a largura disponível.
+  // Tamanho do pôster acompanha o espaço disponível (largura e altura).
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!el) return;
-    const medir = () => setLargura(el.clientWidth);
+    const medir = () => setTam({ w: el.clientWidth, h: el.clientHeight });
     medir();
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
 
-  const W = Math.round(Math.max(120, Math.min(250, largura * 0.26)));
+  const largura = tam.w;
+  const porAltura = tam.h > 0 ? (tam.h - 44) / 1.5 : Infinity;
+  // Na tela estreita o pôster ocupa uma fatia maior da largura.
+  const fatia = largura < 600 ? 0.42 : 0.28;
+  const W = Math.round(Math.max(110, Math.min(300, largura * fatia, porAltura)));
   const H = Math.round(W * 1.5);
 
   useEffect(() => {
@@ -94,7 +98,7 @@ export function Roleta({ itens, alvo, onFim }: Props) {
   }, [itens, alvo, largura, W]);
 
   return (
-    <div className="roleta" ref={caixa} style={{ height: H + 60 }}>
+    <div className="roleta" ref={caixa}>
       {itens.length === 0
         ? [-2, -1, 0, 1, 2].map((d) => (
             <div

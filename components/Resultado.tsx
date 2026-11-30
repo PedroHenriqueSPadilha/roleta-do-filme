@@ -1,4 +1,5 @@
 import type { FilmeSorteado } from '@/lib/tipos';
+import { IconeGirar } from './IconeGirar';
 
 function horas(min: number | null): string | null {
   if (!min) return null;
@@ -11,10 +12,12 @@ interface Props {
   filme: FilmeSorteado;
   motivos: string[]; // filtros usados no giro
   onGirar: () => void;
+  rotuloGirar: string;
+  ocupado: boolean;
 }
 
 // Cartão do filme sorteado, com cara de pôster de cinema.
-export function Resultado({ filme, motivos, onGirar }: Props) {
+export function Resultado({ filme, motivos, onGirar, rotuloGirar, ocupado }: Props) {
   const tempo = horas(filme.duracao);
   return (
     <article className="resultado">
@@ -72,8 +75,9 @@ export function Resultado({ filme, motivos, onGirar }: Props) {
                 Onde assistir
               </a>
             )}
-            <button type="button" className="botao fantasma" onClick={onGirar}>
-              Girar de novo
+            <button type="button" className="botao girar-de-novo" onClick={onGirar} disabled={ocupado}>
+              <IconeGirar rodando={ocupado} />
+              {rotuloGirar}
             </button>
           </div>
         </div>

@@ -4,7 +4,7 @@ Chega de passar 40 minutos escolhendo o que assistir.
 
 Você marca os streamings que assina, escolhe o clima ("leve e divertido", "suspense", "para se emocionar"...) e quanto tempo tem. A roleta gira entre os pôsteres e para num filme que está **no seu catálogo**, no Brasil, com nota, sinopse, trailer e o link de onde assistir.
 
-Quem apresenta é o **Bit**, o robozinho que também aparece no [Pouso Neural](https://github.com/PedroHenriqueSPadilha/pouso-neural).
+Quem apresenta é a **Pipoca**, um balde de pipoca animado em SVG que comenta cada passo (`components/Pipoca.tsx`). No computador a página inteira cabe numa tela só; no celular, depois do giro, a tela desce sozinha até os detalhes do filme.
 
 Feito em **Next.js (App Router) e TypeScript**, com os dados do [TMDB](https://www.themoviedb.org/) e de onde assistir do JustWatch.
 
@@ -25,7 +25,7 @@ Os climas são combinações de gêneros do TMDB e estão em `lib/climas.ts`.
 - **Com quem:** busca de ator, atriz ou diretor (`/api/pessoas`), que vira `with_people` no sorteio.
 - **Só filmes brasileiros:** `with_origin_country=BR`.
 
-Com ator ou só brasileiros, o mínimo de votos cai, senão a busca quase sempre volta vazia. Se nada passar no filtro, o Bit diz quais filtros extras estão ligados para você afrouxar.
+Com ator ou só brasileiros, o mínimo de votos cai, senão a busca quase sempre volta vazia. Se nada passar no filtro, a Pipoca diz quais filtros extras estão ligados para você afrouxar.
 
 ## Rodar
 

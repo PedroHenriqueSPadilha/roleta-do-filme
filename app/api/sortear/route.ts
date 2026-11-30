@@ -1,4 +1,4 @@
-import { CLIMAS, DURACOES, ESTILOS, epocas } from '@/lib/climas';
+import { climasDoFilme, combinarClimas, DURACOES, ESTILOS, epocas, lerClimas } from '@/lib/climas';
 import { IMG, tmdb, TmdbError, type TmdbMovie, type TmdbMovieDetails } from '@/lib/tmdb';
 import type { FilmeSorteado, Provedor, Sorteio } from '@/lib/tipos';
 import { escolherTrailers } from '@/lib/trailers';
@@ -32,7 +32,8 @@ export async function GET(request: Request) {
   if (!provedores.length) {
     return Response.json({ erro: 'Escolha pelo menos um streaming.' }, { status: 400 });
   }
-  const clima = CLIMAS.find((c) => c.id === url.searchParams.get('clima')) ?? CLIMAS[CLIMAS.length - 1];
+  const idsClimas = lerClimas(url.searchParams.get('clima'));
+  const clima = combinarClimas(idsClimas);
   const duracao = DURACOES.find((d) => d.id === url.searchParams.get('duracao')) ?? DURACOES[DURACOES.length - 1];
   const estilo = ESTILOS.find((e) => e.id === url.searchParams.get('estilo')) ?? ESTILOS[0];
   const epoca = epocas().find((e) => e.id === url.searchParams.get('epoca'));
@@ -108,6 +109,7 @@ export async function GET(request: Request) {
       generos: d.genres.map((g) => g.name),
       ondeAssistir,
       linkOnde: br?.link ?? null,
+      climas: climasDoFilme(idsClimas, d.genres.map((g) => g.id)),
       trailers: escolherTrailers(d.videos?.results ?? [], d.original_language, d.release_date),
     };
 

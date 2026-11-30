@@ -55,7 +55,7 @@ export function App() {
   const [erroProvedores, setErroProvedores] = useState(false);
   const [destaques, setDestaques] = useState<Destaque[]>([]);
   const [selecionados, setSelecionados] = useState<number[]>([]);
-  const [clima, setClima] = useState('leve');
+  const [climas, setClimas] = useState<string[]>(['surpresa']);
   const [duracao, setDuracao] = useState('livre');
   const [estilo, setEstilo] = useState('populares');
   const [epoca, setEpoca] = useState('qualquer');
@@ -136,12 +136,18 @@ export function App() {
     localStorage.setItem(CHAVE, JSON.stringify(novos));
     if (!jaOrientou.current && novos.length > 0 && fase === 'escolha') {
       jaOrientou.current = true;
-      setFala({ text: 'Boa! Agora escolhe o clima e quanto tempo você tem. Depois é só girar.', mood: 'happy', gesture: 'point' });
+      setFala({ text: 'Boa! Se quiser, escolhe o clima e o tempo. Ou gira direto que eu te surpreendo!', mood: 'happy', gesture: 'point' });
     }
   }
 
   // Filtros atuais como texto: identifica se o sorteio guardado ainda vale.
-  const params = new URLSearchParams({ provedores: [...selecionados].sort((a, b) => a - b).join(','), clima, duracao, estilo, epoca });
+  const params = new URLSearchParams({
+    provedores: [...selecionados].sort((a, b) => a - b).join(','),
+    clima: [...climas].sort().join(','),
+    duracao,
+    estilo,
+    epoca,
+  });
   if (pessoa) params.set('pessoa', String(pessoa.id));
   if (nacional) params.set('nacional', '1');
   const chave = params.toString();
@@ -185,7 +191,9 @@ export function App() {
         setFala({
           text: extras.length
             ? `Não achei nada com essa combinação nos seus streamings. Tenta tirar um dos filtros extras (${extras.join(', ')}).`
-            : 'Não achei nada com esse filtro nos seus streamings. Tenta outro clima ou mais tempo.',
+            : climas.length > 1
+              ? 'Não achei nada com esses climas nos seus streamings. Tenta marcar outros ou ter mais tempo.'
+              : 'Não achei nada com esse filtro nos seus streamings. Tenta outro clima ou mais tempo.',
           mood: 'sad',
           gesture: 'shrug',
         });
@@ -196,7 +204,7 @@ export function App() {
       setSorteio(novo);
       setRevelado(false);
       giroAtual.current += 1;
-      setMotivosGiro([clima !== 'surpresa' ? nomeClima : '', duracao !== 'livre' ? nomeDuracao : '', ...extras].filter(Boolean));
+      setMotivosGiro([...novo.filme.climas, duracao !== 'livre' ? nomeDuracao : '', ...extras].filter(Boolean));
       setGiro((g) => g + 1);
       setFase('girando');
       setFala(FRASES_GIRO[Math.floor(Math.random() * FRASES_GIRO.length)]);
@@ -236,7 +244,15 @@ export function App() {
     setPessoa(p);
     if (p) setFala({ text: `Boa! Vou procurar filmes com ${p.nome} nos seus streamings.`, mood: 'happy', gesture: 'point' });
   }
-  const nomeClima = CLIMAS.find((c) => c.id === clima)?.nome ?? '';
+
+  // Clima aceita mais de um. "Me surpreenda" é sozinho: marcar ele limpa os outros, e vice-versa.
+  // Desmarcar o último volta para "Me surpreenda".
+  function alternarClima(id: string) {
+    if (id === 'surpresa') return setClimas(['surpresa']);
+    const sem = climas.filter((c) => c !== 'surpresa');
+    const novos = sem.includes(id) ? sem.filter((c) => c !== id) : [...sem, id];
+    setClimas(novos.length ? novos : ['surpresa']);
+  }
   const nomeDuracao = DURACOES.find((d) => d.id === duracao)?.nome ?? '';
   const mostrarGiro = sorteio && faixaGiro && (fase === 'girando' || fase === 'resultado');
 
@@ -248,7 +264,7 @@ export function App() {
 
       <header className="topo">
         <div className="marca">
-          <Logo size={38} />
+          <Logo size={40} />
           Roleta do Filme
         </div>
         <div className="topo-dir">
@@ -306,10 +322,18 @@ export function App() {
               <div className="bloco">
                 <div className="bloco-titulo">
                   <span>2</span> Qual o clima?
+                  <small>pode marcar mais de um</small>
                 </div>
                 <div className="chips">
                   {CLIMAS.map((c) => (
-                    <button key={c.id} type="button" className={`chip${clima === c.id ? ' ativo' : ''}`} onClick={() => setClima(c.id)} disabled={ocupado}>
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`chip${climas.includes(c.id) ? ' ativo' : ''}`}
+                      onClick={() => alternarClima(c.id)}
+                      aria-pressed={climas.includes(c.id)}
+                      disabled={ocupado}
+                    >
                       {c.nome}
                     </button>
                   ))}

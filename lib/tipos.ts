@@ -19,6 +19,7 @@ export interface FilmeSorteado {
   ondeAssistir: Provedor[];
   linkOnde: string | null;
   trailers: Trailer[]; // um por idioma, na ordem em que aparecem para escolher
+  climas: string[]; // climas marcados que o filme atende
 }
 
 export interface Trailer {

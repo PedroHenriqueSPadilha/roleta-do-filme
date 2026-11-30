@@ -6,15 +6,43 @@ export interface Clima {
   semGeneros?: string;
 }
 
+// "Me surpreenda" vem primeiro e marcado: de começo, o sorteio é aleatório mesmo.
 export const CLIMAS: Clima[] = [
+  { id: 'surpresa', nome: 'Me surpreenda' },
   { id: 'leve', nome: 'Leve e divertido', generos: '35|10751|16', semGeneros: '27|53' },
   { id: 'suspense', nome: 'Suspense', generos: '53|9648', semGeneros: '27|35|16|10751' },
   { id: 'acao', nome: 'Ação e aventura', generos: '28|12', semGeneros: '27|16|10751' },
   { id: 'emocao', nome: 'Para se emocionar', generos: '18|10749', semGeneros: '27|16' },
   { id: 'terror', nome: 'Terror', generos: '27', semGeneros: '16|10751' },
   { id: 'ficcao', nome: 'Ficção e fantasia', generos: '878|14', semGeneros: '27' },
-  { id: 'surpresa', nome: 'Me surpreenda' },
 ];
+
+// Junta vários climas numa busca só: entra filme de qualquer um deles ("ou"),
+// e só fica de fora o gênero que todos os climas marcados excluem e nenhum pede.
+// Ex.: leve + suspense = comédia, família, animação, thriller ou mistério, sem terror.
+export function combinarClimas(ids: string[]): { generos?: string; semGeneros?: string; nomes: string[] } {
+  const escolhidos = CLIMAS.filter((c) => ids.includes(c.id) && c.generos);
+  if (!escolhidos.length) return { nomes: [] };
+  const pede = new Set(escolhidos.flatMap((c) => c.generos!.split('|')));
+  const listas = escolhidos.map((c) => new Set((c.semGeneros ?? '').split('|').filter(Boolean)));
+  const fora = [...listas[0]].filter((g) => listas.every((l) => l.has(g)) && !pede.has(g));
+  return {
+    generos: [...pede].join('|'),
+    semGeneros: fora.length ? fora.join('|') : undefined,
+    nomes: escolhidos.map((c) => c.nome),
+  };
+}
+
+// Quais dos climas marcados o filme sorteado atende (vai no "Por que ele?").
+export function climasDoFilme(ids: string[], generosDoFilme: number[]): string[] {
+  return CLIMAS.filter((c) => ids.includes(c.id) && c.generos?.split('|').some((g) => generosDoFilme.includes(Number(g)))).map((c) => c.nome);
+}
+
+// Lê "leve,suspense" da URL: só ids conhecidos, e "Me surpreenda" sozinho quando nada vale.
+export function lerClimas(texto: string | null): string[] {
+  const ids = (texto ?? '').split(',').filter((id) => CLIMAS.some((c) => c.id === id && c.generos));
+  return ids.length ? [...new Set(ids)] : ['surpresa'];
+}
 
 export interface Duracao {
   id: string;

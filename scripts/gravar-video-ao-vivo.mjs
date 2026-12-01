@@ -269,7 +269,8 @@ while (agora() < limite) {
   }
 
   // fim: depois dos detalhes (e do trailer, se abriu), quando a Pipoca terminou de falar
-  const acabouTrailer = !trailerEm || saiuDoTrailer || agora() > trailerEm + 7;
+  // com o trailer aberto, o vídeo só acaba quando a pessoa fecha o pop-up (e um respiro depois)
+  const acabouTrailer = !trailerEm || (saiuDoTrailer && agora() > saiuDoTrailer + 0.8) || agora() > trailerEm + 60;
   if (ditas.has(6) && acabouTrailer && !fila.length && agora() > livreEm + 1.2) break;
   await page.waitForTimeout(80);
 }

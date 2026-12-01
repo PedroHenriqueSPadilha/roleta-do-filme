@@ -24,12 +24,14 @@ const ids = ['Netflix', 'Prime Video', 'Disney+'].map(id).filter(Boolean);
 const filtro = new URLSearchParams({ provedores: ids.sort((a, b) => a - b).join(','), clima: 'aventura,comedia', duracao: 'livre', estilo: 'populares', epoca: 'qualquer' });
 
 let sorteio = null;
-for (let i = 0; i < 40 && !sorteio; i++) {
+for (let i = 0; i < 80 && !sorteio; i++) {
   const r = await fetch(`${BASE}/api/sortear?${filtro}`);
   if (!r.ok) continue;
   const s = await r.json();
   const f = s.filme;
-  if (f.fundo && f.nota >= 7 && f.votos >= 3000 && f.trailers.length && f.titulo.length <= 26 && s.posters.length >= 12) sorteio = s;
+  // atende os dois gêneros marcados no vídeo, para o "Por que ele?" mostrar os dois
+  const doisGeneros = f.climas?.length === 2;
+  if (doisGeneros && f.fundo && f.nota >= 7 && f.votos >= 3000 && f.trailers.length && f.titulo.length <= 26 && s.posters.length >= 12) sorteio = s;
 }
 if (!sorteio) throw new Error('não achei um sorteio bom para o vídeo');
 console.log('Filme do vídeo:', sorteio.filme.titulo, sorteio.filme.ano, sorteio.filme.nota);

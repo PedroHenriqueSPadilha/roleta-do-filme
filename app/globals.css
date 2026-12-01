@@ -351,6 +351,10 @@ a {
 
 .logo:hover:not(:disabled) {
   transform: translateY(-2px);
+}
+
+/* a borda cinza do hover não pode apagar a laranja de quem está marcado */
+.logo:hover:not(:disabled):not(.ativo) {
   border-color: var(--borda);
 }
 

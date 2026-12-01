@@ -60,6 +60,7 @@ await page.addStyleTag({
   #cursor-video.clique::after { animation: clique-video 0.35s ease-out; }
   @keyframes clique-video { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(1.3); } }
   .trailer-player::after { content: ''; position: absolute; inset: 0; z-index: 2; }
+  .player-livre .trailer-player::after { display: none; }
   #fim-video { position: fixed; inset: 0; z-index: 99998; display: grid; place-items: center; background: rgba(12, 13, 16, 0.9);
     backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.6s; }
   #fim-video.ver { opacity: 1; }
@@ -87,8 +88,42 @@ await page.evaluate(() => {
   document.body.appendChild(c);
 });
 
+// Repassa ao player o que a camada do cursor segurou: tira a camada, faz pelo Chrome (chega no iframe) e põe de volta.
+// O movimento também vai, de tempos em tempos: é ele que faz o YouTube mostrar a barra de tempo.
+let repassando = Promise.resolve();
+const repassar = (acao) =>
+  (repassando = repassando.then(async () => {
+    await page.evaluate(() => document.documentElement.classList.add('player-livre'));
+    await acao();
+    await page.waitForTimeout(40);
+    await page.evaluate(() => document.documentElement.classList.remove('player-livre'));
+  }).catch(() => undefined));
+await page.exposeBinding('__cliquePlayer', (_origem, x, y) => repassar(() => page.mouse.click(x, y)));
+await page.exposeBinding('__moverPlayer', (_origem, x, y) => repassar(() => page.mouse.move(x, y)));
 await page.evaluate(() => {
   const c = document.getElementById('cursor-video');
+  document.addEventListener(
+    'mousedown',
+    (e) => {
+      // clique em cima do vídeo: a camada que segura o cursor pega o clique; manda para o player
+      if (e.target instanceof Element && e.target.classList.contains('trailer-player')) {
+        e.preventDefault();
+        window.__cliquePlayer?.(e.clientX, e.clientY);
+      }
+    },
+    true,
+  );
+  let ultimo = 0;
+  document.addEventListener(
+    'mousemove',
+    (e) => {
+      if (!(e.target instanceof Element && e.target.classList.contains('trailer-player'))) return;
+      if (performance.now() - ultimo < 250) return;
+      ultimo = performance.now();
+      window.__moverPlayer?.(e.clientX, e.clientY);
+    },
+    true,
+  );
   document.addEventListener(
     'mousemove',
     (e) => {

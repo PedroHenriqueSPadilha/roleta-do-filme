@@ -9,6 +9,7 @@ então boca, balão e voz andam juntos.
 """
 
 import json
+import os
 import subprocess
 
 import imageio_ffmpeg
@@ -32,6 +33,8 @@ for fala in tempos['falas']:
     trilha[i:i + len(clipe)] += clipe[: max(0, len(trilha) - i)]
 trilha = trilha[: int(SR * duracao)]
 trilha *= 0.95 / max(1e-6, float(np.abs(trilha).max()))
+if os.environ.get('SEM_VOZ'):
+    trilha[:] = 0  # versão só com o balão: o LinkedIn toca o vídeo mudo de qualquer jeito
 sf.write('video/audio.wav', trilha, SR)
 
 ff = imageio_ffmpeg.get_ffmpeg_exe()
@@ -45,8 +48,8 @@ subprocess.run(
         '-c:v', 'libx264', '-preset', 'slow', '-crf', '17',
         '-c:a', 'aac', '-b:a', '192k',
         '-movflags', '+faststart', '-shortest',
-        'video/roleta-do-filme.mp4',
+        'video/roleta-do-filme-sem-voz.mp4' if os.environ.get('SEM_VOZ') else 'video/roleta-do-filme.mp4',
     ],
     check=True,
 )
-print(f'Pronto: video/roleta-do-filme.mp4 ({duracao:.1f} s)')
+print(f"Pronto: video/roleta-do-filme{'-sem-voz' if os.environ.get('SEM_VOZ') else ''}.mp4 ({duracao:.1f} s)")

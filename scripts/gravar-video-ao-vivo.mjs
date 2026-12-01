@@ -59,6 +59,7 @@ await page.addStyleTag({
     background: rgba(255, 255, 255, 0.35); opacity: 0; transform: scale(0.3); }
   #cursor-video.clique::after { animation: clique-video 0.35s ease-out; }
   @keyframes clique-video { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(1.3); } }
+  .trailer-player::after { content: ''; position: absolute; inset: 0; z-index: 2; }
   #fim-video { position: fixed; inset: 0; z-index: 99998; display: grid; place-items: center; background: rgba(12, 13, 16, 0.9);
     backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.6s; }
   #fim-video.ver { opacity: 1; }
@@ -102,6 +103,11 @@ await page.evaluate(() => {
     void c.offsetWidth;
     c.classList.add('clique');
   }, true);
+  new MutationObserver(() => {
+    const aberto = document.querySelector('dialog[open]');
+    const casa = aberto ?? document.body;
+    if (c.parentElement !== casa) casa.appendChild(c);
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
   // contagem antes de gravar
   const aviso = document.createElement('div');
   aviso.id = 'contagem-video';

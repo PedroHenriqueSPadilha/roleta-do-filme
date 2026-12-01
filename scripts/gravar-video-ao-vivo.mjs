@@ -274,7 +274,8 @@ while (agora() < limite) {
   await page.waitForTimeout(80);
 }
 
-// tela final
+// tela final (fecha o trailer antes: o <dialog> aberto fica por cima de tudo e esconderia a tela)
+await page.evaluate(() => document.querySelector('dialog[open]')?.close());
 await page.evaluate((fotoUrl) => {
   const fim = document.createElement('div');
   fim.id = 'fim-video';

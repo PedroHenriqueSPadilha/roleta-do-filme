@@ -40,7 +40,9 @@ subprocess.run(
         ff, '-y', '-loglevel', 'error',
         '-framerate', str(tempos['fps']), '-i', 'video/quadros/%05d.jpg',
         '-i', 'video/audio.wav',
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
+        # 1080p e cor na faixa de TV: o JPEG do screencast vem em faixa cheia e alguns players desbotam
+        '-vf', 'scale=1920:1080:flags=lanczos:out_range=tv,format=yuv420p',
+        '-c:v', 'libx264', '-preset', 'slow', '-crf', '17',
         '-c:a', 'aac', '-b:a', '192k',
         '-movflags', '+faststart', '-shortest',
         'video/roleta-do-filme.mp4',

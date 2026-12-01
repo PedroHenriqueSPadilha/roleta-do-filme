@@ -19,6 +19,14 @@ interface Fala {
   text: string;
   mood: Mood;
   gesture: Gesture;
+  duracao?: number; // ms para digitar o balão (no vídeo, o tempo da frase falada)
+}
+
+declare global {
+  interface Window {
+    // Só no modo de gravação do vídeo (?video): o roteiro manda a Pipoca falar.
+    __falar?: (text: string, mood: Mood, gesture: Gesture, duracao?: number) => void;
+  }
 }
 
 const CHAVE = 'roleta.provedores';
@@ -73,6 +81,22 @@ export function App() {
   });
   const [revelado, setRevelado] = useState(false);
   const jaOrientou = useRef(false);
+  const modoVideo = useRef(false);
+
+  // Fala da Pipoca. No vídeo quem fala é o roteiro (com a narração gravada), então o site fica quieto.
+  function dizer(f: Fala) {
+    if (!modoVideo.current) setFala(f);
+  }
+
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('video')) return;
+    modoVideo.current = true;
+    setFala({ text: '', mood: 'happy', gesture: 'explain' });
+    window.__falar = (text, mood, gesture, duracao) => setFala({ text, mood, gesture, duracao });
+    return () => {
+      delete window.__falar;
+    };
+  }, []);
   const narrador = useRef<HTMLDivElement>(null);
   const palco = useRef<HTMLElement>(null);
   const giroAtual = useRef(0);
@@ -136,7 +160,7 @@ export function App() {
     localStorage.setItem(CHAVE, JSON.stringify(novos));
     if (!jaOrientou.current && novos.length > 0 && fase === 'escolha') {
       jaOrientou.current = true;
-      setFala({ text: 'Boa! Se quiser, escolhe o gênero e o tempo. Ou gira direto que eu te surpreendo!', mood: 'happy', gesture: 'point' });
+      dizer({ text: 'Boa! Se quiser, escolhe o gênero e o tempo. Ou gira direto que eu te surpreendo!', mood: 'happy', gesture: 'point' });
     }
   }
 
@@ -181,14 +205,14 @@ export function App() {
   async function girar() {
     if (!selecionados.length || fase === 'buscando' || fase === 'girando') return;
     setFase('buscando');
-    setFala({ text: 'Procurando filmes nos seus streamings...', mood: 'thinking', gesture: 'think' });
+    dizer({ text: 'Procurando filmes nos seus streamings...', mood: 'thinking', gesture: 'think' });
     const guardado = pronto.current?.chave === chave ? pronto.current.sorteio : null;
     pronto.current = null;
     try {
       const resposta = await (guardado ?? buscarSorteio(chave));
       if (resposta === 404) {
         setFase(sorteio ? 'resultado' : 'escolha');
-        setFala({
+        dizer({
           text: extras.length
             ? `Não achei nada com essa combinação nos seus streamings. Tenta tirar um dos filtros extras (${extras.join(', ')}).`
             : climas.length > 1
@@ -207,10 +231,10 @@ export function App() {
       setMotivosGiro([...novo.filme.climas, duracao !== 'livre' ? nomeDuracao : '', ...extras].filter(Boolean));
       setGiro((g) => g + 1);
       setFase('girando');
-      setFala(FRASES_GIRO[Math.floor(Math.random() * FRASES_GIRO.length)]);
+      dizer(FRASES_GIRO[Math.floor(Math.random() * FRASES_GIRO.length)]);
     } catch {
       setFase(sorteio ? 'resultado' : 'escolha');
-      setFala({ text: 'Não consegui falar com o catálogo agora. Tenta de novo em instantes.', mood: 'sad', gesture: 'shrug' });
+      dizer({ text: 'Não consegui falar com o catálogo agora. Tenta de novo em instantes.', mood: 'sad', gesture: 'shrug' });
     }
   }
 
@@ -220,7 +244,7 @@ export function App() {
     const { titulo, ondeAssistir } = sorteio.filme;
     const onde = ondeAssistir.map((p) => p.nome);
     const lugar = onde.length > 1 ? `${onde.slice(0, -1).join(', ')} e ${onde[onde.length - 1]}` : onde[0];
-    setFala({
+    dizer({
       text: lugar ? `Saiu "${titulo}"! Está no ${lugar}. Bora assistir?` : `Saiu "${titulo}"! Veja onde assistir nos detalhes.`,
       mood: 'happy',
       gesture: 'cheer',
@@ -242,7 +266,7 @@ export function App() {
 
   function escolherPessoa(p: Pessoa | null) {
     setPessoa(p);
-    if (p) setFala({ text: `Boa! Vou procurar filmes com ${p.nome} nos seus streamings.`, mood: 'happy', gesture: 'point' });
+    if (p) dizer({ text: `Boa! Vou procurar filmes com ${p.nome} nos seus streamings.`, mood: 'happy', gesture: 'point' });
   }
 
   // Clima aceita mais de um. "Me surpreenda" é sozinho: marcar ele limpa os outros, e vice-versa.
@@ -283,7 +307,7 @@ export function App() {
       <main className="tela">
         <div className="lado">
           <div className="lado-narrador" ref={narrador}>
-            <Narrador text={fala.text} mood={fala.mood} gesture={fala.gesture} />
+            <Narrador text={fala.text} mood={fala.mood} gesture={fala.gesture} duracao={fala.duracao} />
           </div>
 
           <section className="painel" aria-label="Escolhas da roleta">

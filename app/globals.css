@@ -225,6 +225,14 @@ a {
   border-left: 0;
 }
 
+.balao.vazio {
+  opacity: 0;
+}
+
+.balao {
+  transition: opacity 0.25s;
+}
+
 .balao-fantasma {
   visibility: hidden;
 }

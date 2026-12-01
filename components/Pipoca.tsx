@@ -347,7 +347,7 @@ export function Pipoca({ mood, gesture, talking, size = 130 }: { mood: Mood; ges
 }
 
 // Fala da Pipoca: o texto aparece letra a letra, e a boca mexe enquanto digita.
-export function Narrador({ text, mood, gesture }: { text: string; mood: Mood; gesture: Gesture }) {
+export function Narrador({ text, mood, gesture, duracao }: { text: string; mood: Mood; gesture: Gesture; duracao?: number }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     setShown(0);
@@ -359,15 +359,15 @@ export function Narrador({ text, mood, gesture }: { text: string; mood: Mood; ge
         }
         return s + 1;
       });
-    }, 22);
+    }, duracao ? Math.max(10, duracao / Math.max(1, text.length)) : 22);
     return () => clearInterval(id);
-  }, [text]);
+  }, [text, duracao]);
   const talking = shown < text.length;
 
   return (
     <div className="narrador">
       <Pipoca mood={mood} gesture={gesture} talking={talking} />
-      <div className="balao">
+      <div className={`balao${text ? '' : ' vazio'}`}>
         <span className="sr-only" aria-live="polite">
           {text}
         </span>
